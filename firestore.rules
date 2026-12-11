@@ -1,0 +1,127 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidSavedLink(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+             data.url is string && data.url.size() >= 1 && data.url.size() <= 1000 &&
+             data.linkType in ['YOUTUBE_VIDEO', 'YOUTUBE_SHORTS', 'WEBSITE', 'WORKSPACE'] &&
+             data.videoId is string && data.videoId.size() <= 32 &&
+             data.panelUrls is list && data.panelUrls.size() <= 100 &&
+             (data.panelUrls.size() == 0 || data.panelUrls[0] is string);
+    }
+
+    function isValidHistoryEntry(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.url is string && data.url.size() >= 1 && data.url.size() <= 1000 &&
+             data.entryType in ['YOUTUBE_VIDEO', 'YOUTUBE_SHORTS', 'WEBSITE'] &&
+             data.videoId is string && data.videoId.size() <= 32;
+    }
+
+    function isValidGrowthMetric(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.label is string && data.label.size() >= 1 && data.label.size() <= 120 &&
+             data.videoUrl is string && data.videoUrl.size() <= 1000 &&
+             data.videoId is string && data.videoId.size() <= 32 &&
+             data.contentType in ['SHORTS', 'VIDEO', 'CHANNEL'] &&
+             data.genuineViews is int && data.genuineViews >= 0 && data.genuineViews <= 10000000000 &&
+             data.subscribers is int && data.subscribers >= 0 && data.subscribers <= 1000000000 &&
+             data.likesCount is int && data.likesCount >= 0 && data.likesCount <= 1000000000 &&
+             (data.ctrPercent is float || data.ctrPercent is int) && data.ctrPercent >= 0.0 && data.ctrPercent <= 100.0 &&
+             data.avgViewDurationSec is int && data.avgViewDurationSec >= 0 && data.avgViewDurationSec <= 86400 &&
+             data.notes is string && data.notes.size() <= 500;
+    }
+
+    match /users/{userId} {
+
+      match /savedLinks/{linkId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(linkId);
+        allow create: if isOwner(userId) &&
+                         isValidId(linkId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'url', 'linkType', 'videoId', 'panelUrls', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'url', 'linkType', 'videoId', 'panelUrls', 'createdAt', 'updatedAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidSavedLink(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(linkId) &&
+                         isValidSavedLink(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'url', 'linkType', 'videoId', 'panelUrls', 'updatedAt']);
+      }
+
+      match /history/{historyId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(historyId);
+        allow create: if isOwner(userId) &&
+                         isValidId(historyId) &&
+                         incoming().keys().hasAll(['userId', 'title', 'url', 'entryType', 'videoId', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'url', 'entryType', 'videoId', 'createdAt']) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         isValidHistoryEntry(incoming());
+        allow update: if false;
+      }
+
+      match /growthMetrics/{metricId} {
+        allow list: if isOwner(userId);
+        allow get, delete: if isOwner(userId) && isValidId(metricId);
+        allow create: if isOwner(userId) &&
+                         isValidId(metricId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'label', 'videoUrl', 'videoId', 'contentType',
+                           'genuineViews', 'subscribers', 'likesCount', 'ctrPercent',
+                           'avgViewDurationSec', 'notes', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'label', 'videoUrl', 'videoId', 'contentType',
+                           'genuineViews', 'subscribers', 'likesCount', 'ctrPercent',
+                           'avgViewDurationSec', 'notes', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         isValidGrowthMetric(incoming());
+        allow update: if isOwner(userId) &&
+                         isValidId(metricId) &&
+                         isValidGrowthMetric(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'label', 'videoUrl', 'videoId', 'contentType',
+                           'genuineViews', 'subscribers', 'likesCount', 'ctrPercent',
+                           'avgViewDurationSec', 'notes', 'updatedAt'
+                         ]);
+      }
+    }
+  }
+}

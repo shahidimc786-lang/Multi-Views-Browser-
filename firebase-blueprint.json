@@ -1,0 +1,172 @@
+{
+  "entities": {
+    "SavedLink": {
+      "title": "SavedLink",
+      "description": "A user-saved YouTube link, website bookmark, or multi-view workspace preset.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID matching request.auth.uid"
+        },
+        "title": {
+          "type": "string",
+          "description": "Display title (1-120 chars)"
+        },
+        "url": {
+          "type": "string",
+          "description": "Primary URL or representative URL"
+        },
+        "linkType": {
+          "type": "string",
+          "enum": ["YOUTUBE_VIDEO", "YOUTUBE_SHORTS", "WEBSITE", "WORKSPACE"],
+          "description": "Type of saved link or workspace"
+        },
+        "videoId": {
+          "type": "string",
+          "description": "Extracted 11-char YouTube video ID if applicable"
+        },
+        "panelUrls": {
+          "type": "array",
+          "description": "Bounded list of up to 100 panel URLs for workspace presets"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())"
+        }
+      },
+      "required": ["userId", "title", "url", "linkType", "videoId", "panelUrls", "createdAt", "updatedAt"]
+    },
+    "HistoryEntry": {
+      "title": "HistoryEntry",
+      "description": "A logged preview or multi-view visit history entry.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID matching request.auth.uid"
+        },
+        "title": {
+          "type": "string",
+          "description": "Display title or domain (1-160 chars)"
+        },
+        "url": {
+          "type": "string",
+          "description": "Visited URL"
+        },
+        "entryType": {
+          "type": "string",
+          "enum": ["YOUTUBE_VIDEO", "YOUTUBE_SHORTS", "WEBSITE"],
+          "description": "Entry category"
+        },
+        "videoId": {
+          "type": "string",
+          "description": "Extracted YouTube video ID if applicable"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())"
+        }
+      },
+      "required": ["userId", "title", "url", "entryType", "videoId", "createdAt"]
+    },
+    "GrowthMetric": {
+      "title": "GrowthMetric",
+      "description": "A user-logged genuine YouTube performance and subscriber growth snapshot.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Owner UID matching request.auth.uid"
+        },
+        "label": {
+          "type": "string",
+          "description": "Video or channel label (1-120 chars)"
+        },
+        "videoUrl": {
+          "type": "string",
+          "description": "Optional YouTube video or channel URL"
+        },
+        "videoId": {
+          "type": "string",
+          "description": "Extracted YouTube video ID if applicable"
+        },
+        "contentType": {
+          "type": "string",
+          "enum": ["SHORTS", "VIDEO", "CHANNEL"],
+          "description": "Content format"
+        },
+        "genuineViews": {
+          "type": "integer",
+          "description": "Genuine views count logged by creator"
+        },
+        "subscribers": {
+          "type": "integer",
+          "description": "Channel subscriber count"
+        },
+        "likesCount": {
+          "type": "integer",
+          "description": "Genuine likes count"
+        },
+        "ctrPercent": {
+          "type": "number",
+          "description": "Click-through rate percentage (0.0 - 100.0)"
+        },
+        "avgViewDurationSec": {
+          "type": "integer",
+          "description": "Average view duration in seconds"
+        },
+        "notes": {
+          "type": "string",
+          "description": "Creator notes on hook, retention, or thumbnail"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp (FieldValue.serverTimestamp())"
+        }
+      },
+      "required": [
+        "userId",
+        "label",
+        "videoUrl",
+        "videoId",
+        "contentType",
+        "genuineViews",
+        "subscribers",
+        "likesCount",
+        "ctrPercent",
+        "avgViewDurationSec",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/savedLinks/{linkId}": {
+      "schema": { "$ref": "#/entities/SavedLink" },
+      "description": "Saved links and multi-view workspace presets owned by userId."
+    },
+    "/users/{userId}/history/{historyId}": {
+      "schema": { "$ref": "#/entities/HistoryEntry" },
+      "description": "Chronological preview and browser history owned by userId."
+    },
+    "/users/{userId}/growthMetrics/{metricId}": {
+      "schema": { "$ref": "#/entities/GrowthMetric" },
+      "description": "Genuine YouTube views and subscriber growth snapshots owned by userId."
+    }
+  }
+}

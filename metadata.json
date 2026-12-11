@@ -1,0 +1,6 @@
+{
+  "name": "Abid Multi View",
+  "description": "Multi-view browser, YouTube video & Shorts previewer, and genuine YouTube growth tracker by MD Abid Rahman.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
